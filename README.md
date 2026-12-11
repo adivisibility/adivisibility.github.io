@@ -25,16 +25,21 @@ python -m http.server 8000
 
 Ouvre ensuite <http://localhost:8000> dans Chrome. Sans arrêt dans l'adresse, tu tombes sur la page de démonstration. Pour simuler un scan directement : <http://localhost:8000/?arret=REP003> (République Beaux-Arts, quai boulevard de la Liberté).
 
-## Publier gratuitement (GitHub Pages)
+## Le site en ligne
 
-**Pas besoin d'acheter un nom de domaine.** GitHub Pages héberge le site gratuitement, en `https://` (obligatoire pour le mode hors-ligne).
+Le site est publié gratuitement avec GitHub Pages : **https://adivisibility.github.io/**
 
-1. Créez une **organisation** GitHub gratuite nommée `adivisibility` (sur github.com, cliquer sur « + », puis « New organization », puis « Free »). Ajoutez les 6 membres de l'équipe.
-   Pourquoi une organisation et pas le compte d'un étudiant ? L'adresse ne dépendra de personne : si quelqu'un supprime son compte, les QR codes déjà imprimés continuent de marcher.
-2. Dans l'organisation, créez un dépôt **public** nommé `adivisibility.github.io`.
-3. Dans le dépôt, cliquez sur « Add file », puis « Upload files ». Glissez-y tous les fichiers et dossiers du projet, sauf `.claude` et `outils`, puis cliquez sur « Commit changes ».
-4. Allez dans « Settings », puis « Pages ». Dans « Source », choisissez « Deploy from a branch », puis la branche `main`, et enregistrez.
-5. Après 1 à 2 minutes, le site est en ligne : `https://adivisibility.github.io/`
+- Organisation GitHub : `adivisibility` (l'adresse ne dépend du compte d'aucun étudiant). Pensez à y ajouter les autres membres de l'équipe.
+- Dépôt : `adivisibility/adivisibility.github.io` (public, obligatoire pour GitHub Pages gratuit).
+- Pour mettre à jour le site : modifier les fichiers, puis dans le dossier du projet :
+
+```powershell
+git add -A
+git commit -m "Ce que j'ai changé"
+git push
+```
+
+Le site se met à jour 1 à 2 minutes après le `push`.
 
 ⚠ À chaque modification du site, augmentez le numéro `VERSION` en haut de `sw.js`. Sinon, les téléphones garderont l'ancienne copie.
 
