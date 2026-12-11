@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="AdiVisibility : les informations de votre arrêt de bus Ilévia, lues à voix haute, en temps réel.">
+<title>AdiVisibility</title>
+<!-- On prépare tout de suite la connexion à l'API Ilévia : ça fait gagner du temps au 1er chargement -->
+<link rel="preconnect" href="https://data.lillemetropole.fr" crossorigin>
+<!-- Atkinson Hyperlegible : police dessinée par le Braille Institute pour les personnes malvoyantes.
+     Chargée SANS bloquer l'affichage (« preload » + onload) : la page s'affiche tout de suite
+     avec une police de secours, puis bascule quand Atkinson est arrivée. -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ÉCRAN D'ACCUEIL
+     Les navigateurs interdisent de parler avant que la personne ait touché l'écran.
+     Tout l'écran est donc UN SEUL bouton : on peut le toucher n'importe où, même sans voir. -->
+<button type="button" id="welcome" class="welcome">
+  <svg class="welcome-speaker" viewBox="0 0 120 100" aria-hidden="true">
+    <path class="body" d="M10 36h20l28-24v76L30 64H10z"/>
+    <path class="wave w1" d="M72 36a18 18 0 0 1 0 28"/>
+    <path class="wave w2" d="M82 24a34 34 0 0 1 0 52"/>
+    <path class="wave w3" d="M92 12a50 50 0 0 1 0 76"/>
+  </svg>
+  <span class="welcome-volume" data-i18n="welcomeVolume">Montez le son de votre téléphone</span>
+  <span class="welcome-tap" data-i18n="welcomeTap">Touchez l'écran pour écouter</span>
+  <span class="welcome-stop" id="welcome-stop"></span>
+</button>
+
+<!-- Bandeau toujours visible en haut : beaucoup de personnes scannent avec le volume au minimum. -->
+<button type="button" id="no-sound" class="no-sound">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>
+  <span data-i18n="noSound">Pas de son ? Montez le volume</span>
+</button>
+
+<main id="app" hidden>
+
+  <!-- La « plaque » : reprend la plaque physique fixée à l'arrêt (nom de l'arrêt + lignes). -->
+  <header class="plate" aria-labelledby="stop-name">
+    <p class="plate-kind" data-i18n="stopLabel">Arrêt</p>
+    <h1 id="stop-name" class="plate-name">…</h1>
+    <p id="stop-place" class="plate-place"></p>
+    <ul id="stop-lines" class="plate-lines"></ul>
+  </header>
+
+  <!-- Le dernier message lu s'affiche ici en grand.
+       aria-live : un lecteur d'écran (VoiceOver, TalkBack) lit ce texte quand il change. -->
+  <section class="message" aria-labelledby="message-title">
+    <h2 id="message-title" class="visually-hidden" data-i18n="messageTitle">Dernier message</h2>
+    <p id="message" aria-live="off"></p>
+  </section>
+
+  <!-- Les boutons restent TOUJOURS à la même place : une personne aveugle mémorise leur position. -->
+  <nav class="actions" aria-label="Informations de l'arrêt" data-i18n-aria="actionsLabel">
+    <button type="button" class="action action-where" data-action="where">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      <span data-i18n="actionWhere">Où suis-je ?</span>
+    </button>
+    <button type="button" class="action action-times" data-action="times">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+      <span data-i18n="actionTimes">Prochains passages</span>
+    </button>
+    <!-- Retour IJA : « s'adapter aux perturbations, créer un bouton si on n'a pas de nouvelles » -->
+    <button type="button" class="action action-traffic" data-action="traffic">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><circle cx="12" cy="18" r=".6"/></svg>
+      <span><span data-i18n="actionTraffic">Infos trafic</span> <span id="traffic-count" class="traffic-count" hidden></span></span>
+    </button>
+    <button type="button" class="action action-repeat" data-action="repeat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>
+      <span data-i18n="actionRepeat">Répéter</span>
+    </button>
+  </nav>
+
+  <!-- Tableau des prochains départs, en gros caractères (mis à jour toutes les 30 s).
+       Placé APRÈS les boutons : les boutons restent en haut, toujours au même endroit. -->
+  <ul id="board" class="board" aria-label="Prochains passages" hidden></ul>
+
+  <p id="status" class="status" role="status"></p>
+
+  <details class="settings">
+    <summary data-i18n="settingsTitle">Réglages</summary>
+
+    <label class="field" for="language"><span data-i18n="settingLanguage">Langue</span></label>
+    <select id="language">
+      <option value="fr-FR">Français</option>
+      <option value="en-US">English</option>
+      <option value="es-ES">Español</option>
+      <option value="de-DE">Deutsch</option>
+    </select>
+
+    <fieldset class="segmented">
+      <legend data-i18n="settingRate">Vitesse de lecture</legend>
+      <label><input type="radio" name="rate" value="0.8"><span data-i18n="rateSlow">Lente</span></label>
+      <label><input type="radio" name="rate" value="1"><span data-i18n="rateNormal">Normale</span></label>
+      <label><input type="radio" name="rate" value="1.4"><span data-i18n="rateFast">Rapide</span></label>
+      <!-- Retour IJA : les personnes aveugles écoutent souvent très vite -->
+      <label><input type="radio" name="rate" value="2"><span data-i18n="rateVeryFast">Très rapide</span></label>
+    </fieldset>
+
+    <fieldset class="segmented">
+      <legend data-i18n="settingSize">Taille du texte</legend>
+      <label><input type="radio" name="size" value="1"><span>A</span></label>
+      <label><input type="radio" name="size" value="2"><span class="size-2">A</span></label>
+      <label><input type="radio" name="size" value="3"><span class="size-3">A</span></label>
+    </fieldset>
+
+    <label class="toggle">
+      <input type="checkbox" id="voice-toggle">
+      <span data-i18n="settingVoice">Voix du site activée</span>
+    </label>
+    <p class="hint" data-i18n="settingVoiceHint">Vous utilisez VoiceOver ou TalkBack ? Désactivez la voix du site : votre lecteur d'écran lira les messages.</p>
+
+    <a class="demo-link" href="./" data-i18n="demoLink">Choisir un autre arrêt (démonstration)</a>
+  </details>
+
+  <p class="safety" data-i18n="safety">AdiVisibility aide à s'orienter. Il ne remplace ni la canne blanche, ni le chien guide, ni les dispositifs de sécurité existants.</p>
+  <p class="source" id="source"></p>
+</main>
+
+<!-- PAGE DÉMO : s'affiche quand l'adresse ne contient pas d'arrêt (sert pour les présentations). -->
+<main id="demo" class="demo" hidden>
+  <h1 class="demo-title">AdiVisibility</h1>
+  <p class="demo-intro" data-i18n="demoIntro">Sur le terrain, le QR code du quai ouvre directement sa page. Cherchez un arrêt pour simuler un scan.</p>
+  <label class="field" for="search" data-i18n="searchLabel">Rechercher un arrêt</label>
+  <input id="search" class="search" type="search" autocomplete="off" enterkeyhint="search">
+  <p id="search-status" class="hint" role="status"></p>
+  <ul id="demo-list" class="demo-list"></ul>
+</main>
+
+<!-- AIDE SON : s'ouvre avec le bandeau « Pas de son ? ». -->
+<dialog id="sound-help" class="sound-help" aria-labelledby="sound-help-title">
+  <h2 id="sound-help-title" data-i18n="helpTitle">Vous n'entendez rien ?</h2>
+  <ol class="help-steps">
+    <li data-i18n="helpStep1">Appuyez plusieurs fois sur le bouton « volume + », sur le côté du téléphone.</li>
+    <li data-i18n="helpStep2">Désactivez le mode silencieux ou « Ne pas déranger ».</li>
+    <li data-i18n="helpStep3">Vérifiez qu'aucun écouteur ou casque Bluetooth n'est connecté.</li>
+  </ol>
+  <button type="button" id="test-sound" class="help-button help-test" data-i18n="helpTest">Tester le son</button>
+  <button type="button" id="close-help" class="help-button" data-i18n="helpClose">Fermer</button>
+</dialog>
+
+<script src="js/data.js"></script>
+<script src="js/ilevia.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

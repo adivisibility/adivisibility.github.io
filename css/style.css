@@ -1,0 +1,369 @@
+/* =========================================================
+   AdiVisibility — feuille de style
+   Choix de fond : noir pur + jaune signalétique.
+   Le jaune sur noir est le contraste le mieux perçu en basse vision
+   (c'est la couleur des bandes podotactiles et des nez de marche).
+   ========================================================= */
+
+:root {
+  /* Couleurs de base */
+  --noir: #000000;
+  --blanc: #ffffff;
+  --signal: #ffd400;      /* jaune signalétique : alertes, focus, cadre du message */
+  --plaque: #1c1c1c;      /* fond de la « plaque » (rappel de l'aluminium anodisé) */
+  --vis: #8a8a8a;         /* les vis de la plaque */
+
+  /* Une couleur par bouton : on les reconnaît même sans lire le texte */
+  --ou: #00bfff;          /* Où suis-je ? */
+  --horaires: #00e676;    /* Prochains passages */
+  --suivants: #ff4dff;    /* Arrêts suivants */
+  --trafic: #ffffff;      /* Infos trafic */
+  --repeter: #ff6b5a;     /* Répéter */
+
+  --rayon-bouton: 1.25rem;
+  --espace: 1rem;
+
+  color-scheme: dark;
+  font-family: "Atkinson Hyperlegible", Verdana, Arial, sans-serif;
+  font-size: 112.5%;      /* 18 px : déjà plus grand que la normale (16 px) */
+  background: var(--noir);
+  color: var(--blanc);
+}
+
+/* Taille du texte réglable (Réglages > Taille du texte) */
+:root[data-size="2"] { font-size: 131.25%; }
+:root[data-size="3"] { font-size: 150%; }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;
+  max-width: 40rem;
+  min-height: 100vh;
+  line-height: 1.45;
+  padding: 0 var(--espace) calc(var(--espace) * 2);
+}
+
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+[hidden] { display: none !important; }
+
+/* Contour de focus très visible (navigation clavier ou contacteur) */
+:focus-visible {
+  outline: 4px solid var(--blanc);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 8px var(--noir);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------------------------------------------------
+   Écran d'accueil (plein écran, un seul bouton géant)
+   --------------------------------------------------------- */
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 2rem;
+  border: 0;
+  background: var(--noir);
+  text-align: center;
+}
+.welcome-speaker { width: min(55vw, 14rem); color: var(--signal); stroke-width: 5; }
+.welcome-speaker .body { fill: var(--signal); }
+.welcome-volume { font-size: 1.9rem; font-weight: 700; color: var(--signal); line-height: 1.15; }
+.welcome-tap {
+  font-size: 1.45rem;
+  font-weight: 700;
+  padding: 1rem 1.5rem;
+  border: 3px solid var(--blanc);
+  border-radius: 999px;
+}
+.welcome-stop { font-size: 1.1rem; color: #cfcfcf; }
+
+/* Le seul mouvement automatique du site : les ondes du haut-parleur
+   s'allument une à une pour attirer l'œil vers « Montez le son ». */
+@keyframes onde { 0%, 100% { opacity: .15; } 40% { opacity: 1; } }
+.welcome-speaker .wave { animation: onde 1.8s ease-in-out infinite; }
+.welcome-speaker .w2 { animation-delay: .25s; }
+.welcome-speaker .w3 { animation-delay: .5s; }
+
+/* ---------------------------------------------------------
+   Bandeau « Pas de son ? »
+   --------------------------------------------------------- */
+.no-sound {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  width: calc(100% + 2 * var(--espace));
+  margin: 0 calc(-1 * var(--espace)) var(--espace);
+  padding: .85rem var(--espace);
+  border: 0;
+  background: var(--signal);
+  color: var(--noir);
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: left;
+}
+.no-sound svg { flex: none; width: 2rem; height: 2rem; stroke-width: 2.6; }
+/* Quand la voix n'a pas démarré, le bandeau clignote doucement */
+.no-sound.alert { animation: alerte 1s steps(2, jump-none) 6; }
+@keyframes alerte { 50% { background: var(--blanc); } }
+
+/* ---------------------------------------------------------
+   La plaque (nom de l'arrêt + braille + lignes)
+   --------------------------------------------------------- */
+.plate {
+  position: relative;
+  padding: 1.6rem 1.6rem 1.4rem;
+  border: 3px solid #5a5a5a;
+  border-radius: 1.5rem;
+  /* Quatre vis dessinées aux coins, comme sur la plaque fixée à l'arrêt */
+  background:
+    radial-gradient(circle at 16px 16px, var(--vis) 4px, transparent 5px),
+    radial-gradient(circle at calc(100% - 16px) 16px, var(--vis) 4px, transparent 5px),
+    radial-gradient(circle at 16px calc(100% - 16px), var(--vis) 4px, transparent 5px),
+    radial-gradient(circle at calc(100% - 16px) calc(100% - 16px), var(--vis) 4px, transparent 5px),
+    var(--plaque);
+}
+.plate-kind { margin: 0; font-size: 1.1rem; color: #cfcfcf; }
+.plate-name {
+  margin: .1rem 0 1.1rem;
+  font-size: clamp(2.4rem, 11vw, 4.2rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+.plate-place { margin: -.6rem 0 1rem; font-size: 1.1rem; color: #cfcfcf; }
+.plate-lines { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+
+/* Pastille de ligne, aux couleurs officielles Ilévia (fond + texte fournis par l'API).
+   Le contour blanc garde la pastille visible même quand la couleur de la ligne est sombre. */
+.line-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.6rem;
+  height: 2.6rem;
+  padding: 0 .55rem;
+  border-radius: .6rem;
+  background: #5a5a5a;
+  color: var(--blanc);
+  box-shadow: 0 0 0 2px var(--blanc);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------
+   Tableau des prochains départs (lisible de loin, gros caractères)
+   --------------------------------------------------------- */
+.board { display: grid; gap: .5rem; margin: var(--espace) 0 0; padding: 0; list-style: none; }
+.board li {
+  /* pastille à gauche ; à droite, la direction puis les minutes en dessous */
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "badge direction" "badge minutes";
+  align-items: center;
+  gap: .8rem;
+  padding: .7rem .9rem;
+  border: 2px solid #3a3a3a;
+  border-radius: 1rem;
+}
+.board li .line-badge { grid-area: badge; }
+.board-direction { grid-area: direction; font-size: 1.2rem; font-weight: 700; line-height: 1.15; overflow-wrap: break-word; min-width: 0; }
+.board-minutes { grid-area: minutes; font-size: 1.3rem; font-weight: 700; color: var(--signal); }
+
+/* ---------------------------------------------------------
+   Message affiché (ce qui vient d'être lu)
+   --------------------------------------------------------- */
+.message {
+  margin: var(--espace) 0;
+  padding: 1rem 1.2rem;
+  border-left: 8px solid var(--signal);
+  background: #141414;
+  border-radius: 0 1rem 1rem 0;
+}
+.message p { margin: 0; min-height: 3em; font-size: 1.3rem; line-height: 1.4; }
+
+/* ---------------------------------------------------------
+   Les 4 boutons d'action
+   --------------------------------------------------------- */
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .8rem;
+  min-height: 8.5rem;
+  padding: 1rem 1.1rem;
+  border: 0;
+  border-radius: var(--rayon-bouton);
+  background: var(--btn);
+  color: var(--noir);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: left;
+  transition: transform .12s;
+}
+.action svg { width: 2.8rem; height: 2.8rem; stroke-width: 2.4; }
+.action:active { transform: scale(.97); }
+/* Bouton « en cours de lecture » : cadre blanc épais */
+.action[aria-pressed="true"] { box-shadow: inset 0 0 0 5px var(--noir), 0 0 0 4px var(--blanc); }
+
+.action-where  { --btn: var(--ou); grid-column: 1 / -1; min-height: 6.5rem; flex-direction: row; align-items: center; justify-content: flex-start; font-size: 1.55rem; }
+.action-times  { --btn: var(--horaires); }
+.action-next   { --btn: var(--suivants); }
+.action-traffic { --btn: var(--trafic); }
+.action-repeat { --btn: var(--repeter); }
+
+/* Pastille noire avec le nombre de perturbations, sur le bouton blanc « Infos trafic » */
+.traffic-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  margin-left: .15em;
+  padding: 0 .35em;
+  border-radius: 999px;
+  background: var(--noir);
+  color: var(--blanc);
+  font-size: .85em;
+  vertical-align: middle;
+}
+
+.status { min-height: 1.5em; margin: .8rem 0 0; font-size: 1rem; color: #cfcfcf; }
+
+/* ---------------------------------------------------------
+   Réglages
+   --------------------------------------------------------- */
+.settings {
+  margin-top: 1.2rem;
+  padding: 0 1.1rem;
+  border: 2px solid #5a5a5a;
+  border-radius: 1rem;
+}
+.settings[open] { padding-bottom: 1.2rem; }
+.settings summary { padding: 1rem 0; font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+.field { display: block; margin: .6rem 0 .4rem; font-weight: 700; }
+.settings select {
+  width: 100%;
+  min-height: 3.4rem;
+  padding: .5rem .8rem;
+  border: 2px solid var(--blanc);
+  border-radius: .7rem;
+  background: var(--noir);
+}
+.segmented { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.2rem 0 0; padding: 0; border: 0; }
+.segmented legend { margin-bottom: .4rem; padding: 0; font-weight: 700; }
+.segmented label { flex: 1 1 0; }
+.segmented input { position: absolute; opacity: 0; }
+.segmented span {
+  display: grid;
+  place-items: center;
+  min-height: 3.4rem;
+  padding: .3rem .6rem;
+  border: 2px solid var(--blanc);
+  border-radius: .7rem;
+  font-weight: 700;
+}
+.segmented input:checked + span { background: var(--signal); border-color: var(--signal); color: var(--noir); }
+.segmented input:focus-visible + span { outline: 4px solid var(--blanc); outline-offset: 3px; }
+.segmented .size-2 { font-size: 1.3em; }
+.segmented .size-3 { font-size: 1.65em; }
+
+.toggle { display: flex; align-items: center; gap: .8rem; margin-top: 1.4rem; font-weight: 700; }
+.toggle input { width: 2rem; height: 2rem; accent-color: var(--signal); }
+.hint { margin: .4rem 0 0; color: #cfcfcf; font-size: 1rem; }
+.demo-link { display: inline-block; margin-top: 1.2rem; color: var(--signal); font-weight: 700; }
+
+.safety { margin-top: 1.4rem; font-size: 1rem; color: #cfcfcf; }
+.source { margin-top: .4rem; font-size: .9rem; color: #9a9a9a; }
+
+.search {
+  width: 100%;
+  min-height: 3.6rem;
+  padding: .6rem 1rem;
+  border: 3px solid var(--signal);
+  border-radius: .8rem;
+  background: var(--noir);
+  font-size: 1.3rem;
+}
+
+/* ---------------------------------------------------------
+   Aide « Vous n'entendez rien ? »
+   --------------------------------------------------------- */
+.sound-help {
+  width: min(36rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 4px solid var(--signal);
+  border-radius: 1.25rem;
+  background: var(--noir);
+  color: var(--blanc);
+}
+.sound-help::backdrop { background: rgb(0 0 0 / .85); }
+.sound-help h2 { margin: 0 0 1rem; font-size: 1.8rem; line-height: 1.15; color: var(--signal); }
+.help-steps { margin: 0 0 1.4rem; padding-left: 1.6rem; font-size: 1.3rem; }
+.help-steps li { margin-bottom: .8rem; padding-left: .3rem; }
+.help-button {
+  display: block;
+  width: 100%;
+  min-height: 4rem;
+  margin-top: .8rem;
+  border: 3px solid var(--blanc);
+  border-radius: 999px;
+  background: var(--noir);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.help-test { background: var(--signal); border-color: var(--signal); color: var(--noir); }
+
+/* ---------------------------------------------------------
+   Page démo
+   --------------------------------------------------------- */
+.demo { padding-top: 2rem; }
+.demo-title { margin: 0 0 .5rem; font-size: 2.6rem; line-height: 1.05; }
+.demo-intro { margin: 0 0 1.5rem; font-size: 1.15rem; color: #cfcfcf; max-width: 34em; }
+.demo-list { display: grid; gap: .7rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.demo-list span { display: block; }
+.demo-list a {
+  display: block;
+  padding: 1rem 1.2rem;
+  border: 2px solid #5a5a5a;
+  border-radius: 1rem;
+  color: var(--blanc);
+  text-decoration: none;
+}
+.demo-list a:hover { border-color: var(--signal); }
+.demo-list strong { display: block; font-size: 1.3rem; }
+.demo-list span { color: #cfcfcf; }
+
+/* Écran large (ordinateur, présentation) */
+@media (min-width: 46rem) {
+  body { padding-top: 0; }
+  .action { min-height: 10rem; }
+}
+
+/* Respect du réglage « réduire les animations » du téléphone */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .welcome-speaker .wave { opacity: 1; }
+}

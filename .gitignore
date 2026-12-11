@@ -1,0 +1,5 @@
+# Fichiers à ne PAS publier sur le site
+.claude/
+outils/qr-codes/
+qr-test-*.png
+__pycache__/
