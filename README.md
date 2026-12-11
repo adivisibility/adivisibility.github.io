@@ -10,6 +10,10 @@ Le QR code fixé sur la plaque de l'arrêt ouvre ce site. Le site lit à voix ha
 | `css/style.css` | L'apparence (couleurs, tailles, contraste) |
 | `js/data.js` | La configuration : adresse de l'API Ilévia, fréquence de mise à jour |
 | `js/ilevia.js` | Les demandes à l'API Ilévia : quai, prochains passages, perturbations, couleurs des lignes |
+| `js/horaires.js` | Lit les horaires **prévus** (préparés à partir du GTFS) |
+| `js/trajet.js` | Le mode « Je monte dans le bus » : annonce des arrêts pendant le trajet (GPS) |
+| `outils/preparer_horaires.py` | Découpe le GTFS Ilévia (60 Mo) en petits fichiers dans `data/` |
+| `.github/workflows/publier.yml` | Publie le site à chaque `git push` et chaque nuit, avec les horaires du jour |
 | `js/i18n.js` | Tous les textes et toutes les annonces, en 4 langues |
 | `js/app.js` | La logique : calcul des horaires, voix, boutons, réglages |
 | `sw.js` | Le *service worker* : garde une copie du site sur le téléphone pour qu'il marche sans réseau |
@@ -39,7 +43,16 @@ git commit -m "Ce que j'ai changé"
 git push
 ```
 
-Le site se met à jour 1 à 2 minutes après le `push`.
+Le site se met à jour 2 à 3 minutes après le `push` (suivi dans l'onglet « Actions » du dépôt).
+Chaque nuit, GitHub relance aussi la publication pour mettre à jour les horaires prévus (7 jours d'avance).
+
+⚠ GitHub met en pause les tâches de nuit d'un dépôt public sans aucune activité pendant 60 jours. Si ça arrive : onglet « Actions », bouton « Enable workflow ».
+
+Pour tester les horaires prévus en local, il faut d'abord les fabriquer (le dossier `data/` n'est pas dans git) :
+
+```powershell
+python outils/preparer_horaires.py
+```
 
 ⚠ À chaque modification du site, augmentez le numéro `VERSION` en haut de `sw.js`. Sinon, les téléphones garderont l'ancienne copie.
 
@@ -64,6 +77,10 @@ N'utilisez pas les sites « générateur de QR code gratuit ». Beaucoup créent
 - [ ] Tester sur de vrais téléphones : un iPhone (Safari) et un Android (Chrome), avec et sans VoiceOver ou TalkBack.
 - [x] Données réelles Ilévia : quais, prochains passages en temps réel, perturbations, couleurs des lignes.
 - [ ] Vérifier la licence du jeu « Prochains passages » auprès de la MEL (pas indiquée sur le portail) avant une diffusion publique.
+- [x] Horaires prévus (GTFS) : « Prochain bus prévu demain à 5 h 32 » quand le temps réel n'annonce rien.
+- [x] Mode « Je monte dans le bus » : annonce de chaque arrêt, nombre d'arrêts restants, alerte avant de descendre.
+- [ ] Tester le mode trajet dans un vrai bus (ligne 18 ou L5 depuis Université Catholique).
+- [ ] Annonces avec l'écran éteint ou dans une autre application : impossible pour un site web, il faudrait une application installée.
 - [ ] Choisir avec l'IJA le quai de test et y faire un essai sur place.
 - [ ] Idées de l'IJA pas encore faites : être prévenu avant son arrêt quand on est dans le bus (GPS), commande vocale, détecter qu'on est arrivé à l'arrêt.
 

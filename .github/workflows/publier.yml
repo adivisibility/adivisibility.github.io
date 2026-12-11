@@ -1,0 +1,53 @@
+# =========================================================
+# Publication automatique du site sur GitHub Pages.
+# Se lance : à chaque « git push », et chaque nuit (pour avoir les horaires du jour).
+# 1) télécharge le GTFS Ilévia et prépare les horaires (outils/preparer_horaires.py)
+# 2) met en ligne le site + les horaires
+# Suivre son déroulement : onglet « Actions » du dépôt sur github.com
+# =========================================================
+name: Publier le site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '15 3 * * *'      # chaque nuit à 3 h 15 UTC (4 h 15 ou 5 h 15 à Lille)
+  workflow_dispatch:          # bouton « Run workflow » pour le lancer à la main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Préparer les horaires prévus (GTFS Ilévia)
+        run: python outils/preparer_horaires.py
+      - name: Rassembler les fichiers du site
+        run: |
+          mkdir _site
+          cp -r index.html sw.js css js data _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publier:
+    needs: construire
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v4

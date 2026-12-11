@@ -367,3 +367,53 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .welcome-speaker .wave { opacity: 1; }
 }
+
+
+/* ---------------------------------------------------------
+   Bouton « Je monte dans le bus » + mode trajet
+   --------------------------------------------------------- */
+.action-trip  { --btn: var(--signal); grid-column: 1 / -1; min-height: 6.5rem; flex-direction: row; align-items: center; justify-content: flex-start; font-size: 1.55rem; }
+
+/* Pendant le trajet, on cache l'écran de l'arrêt : il ne reste que le trajet */
+#app[data-mode="trip"] > :not(.trip) { display: none; }
+
+.trip-title { margin: 0 0 .6rem; font-size: 1.6rem; line-height: 1.15; }
+.trip-status {
+  margin: 0 0 1rem;
+  padding: 1rem 1.1rem;
+  border-left: 6px solid var(--signal);
+  border-radius: .8rem;
+  background: var(--plaque);
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: pre-line;          /* le « \n » du texte passe à la ligne */
+}
+.trip-status:empty { display: none; }
+.trip-choices { display: grid; gap: .6rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.trip-choice {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: .7rem 1rem;
+  border: 3px solid var(--blanc);
+  border-radius: 1rem;
+  background: var(--noir);
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-align: left;
+}
+.trip-choice:focus-visible, .trip-button:focus-visible, .trip-simulate:focus-visible { outline: 4px solid var(--signal); outline-offset: 3px; }
+.trip-controls { display: grid; gap: .7rem; }
+.trip-button {
+  min-height: 4.2rem;
+  border-radius: 1rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.trip-repeat { background: var(--signal); color: var(--noir); border: 0; }
+.trip-cancel { background: var(--noir); color: var(--blanc); border: 3px solid var(--repeter); }
+.trip-simulate { justify-self: start; padding: .5rem 0; background: none; border: 0; color: #cfcfcf; text-decoration: underline; font-size: 1rem; }
+.source a { color: var(--signal); }

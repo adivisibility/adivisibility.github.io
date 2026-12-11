@@ -74,6 +74,12 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>
       <span data-i18n="actionRepeat">Répéter</span>
     </button>
+    <!-- Retour IJA + exemple de l'appli Ametis (Amiens) : être prévenu avant son arrêt.
+         Placé en DERNIER : les 4 autres boutons gardent leur place habituelle. -->
+    <button type="button" class="action action-trip" data-action="trip">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16"/><circle cx="8" cy="14.5" r="1"/><circle cx="16" cy="14.5" r="1"/><path d="M7 17v3M17 17v3"/></svg>
+      <span data-i18n="actionTrip">Je monte dans le bus</span>
+    </button>
   </nav>
 
   <!-- Tableau des prochains départs, en gros caractères (mis à jour toutes les 30 s).
@@ -120,6 +126,21 @@
 
   <p class="safety" data-i18n="safety">AdiVisibility aide à s'orienter. Il ne remplace ni la canne blanche, ni le chien guide, ni les dispositifs de sécurité existants.</p>
   <p class="source" id="source"></p>
+  <!-- Retour MEL : le site COMPLÈTE Ilévia (appli, site, Allô Ilévia), il ne le remplace pas -->
+  <p class="source"><span data-i18n="complement"></span> <a href="https://www.ilevia.fr" rel="noopener">ilevia.fr</a></p>
+
+  <!-- MODE TRAJET : remplace l'écran de l'arrêt pendant qu'on est dans le bus -->
+  <section id="trip" class="trip" hidden aria-labelledby="trip-title">
+    <h2 id="trip-title" class="trip-title"></h2>
+    <!-- role="status" : un lecteur d'écran lit ce texte quand il change -->
+    <p id="trip-status" class="trip-status" role="status"></p>
+    <ul id="trip-choices" class="trip-choices" hidden></ul>
+    <div class="trip-controls">
+      <button type="button" id="trip-repeat" class="trip-button trip-repeat" data-i18n="tripRepeat" hidden>Répéter</button>
+      <button type="button" id="trip-cancel" class="trip-button trip-cancel" data-i18n="tripCancel">Arrêter le trajet</button>
+      <button type="button" id="trip-simulate" class="trip-simulate" data-i18n="tripSimulate" hidden>Simuler le trajet (démonstration)</button>
+    </div>
+  </section>
 </main>
 
 <!-- PAGE DÉMO : s'affiche quand l'adresse ne contient pas d'arrêt (sert pour les présentations). -->
@@ -146,7 +167,9 @@
 
 <script src="js/data.js"></script>
 <script src="js/ilevia.js"></script>
+<script src="js/horaires.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/app.js"></script>
+<script src="js/trajet.js"></script>
 </body>
 </html>

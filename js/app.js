@@ -29,6 +29,8 @@ const state = {
   disruptions: [],     // perturbations en cours sur ses lignes
   colors: {},          // couleurs officielles des lignes
   updatedAt: null,     // heure de la dernière mise à jour réussie
+  planned: [],         // horaires PRÉVUS (GTFS) : servent quand le temps réel n'annonce rien
+  plannedNext: [],     // les prochains bus prévus, avec leur direction
   unknown: false,      // le code du QR n'existe pas chez Ilévia
   error: false         // Ilévia ne répond pas (pas de réseau…)
 };
@@ -69,17 +71,39 @@ async function refreshLive() {
 // Premier chargement complet. On le lance DÈS l'ouverture de la page,
 // pour que les infos soient prêtes au moment où la personne touche l'écran.
 async function loadEverything() {
+  // Les horaires prévus se chargent en parallèle (fichier du site, pas l'API Ilévia)
+  const planned = loadSchedule(stopCode).then(departures => {
+    state.planned = departures;
+    if (departures.stopName && state.stop) { state.stop.name = niceName(departures.stopName); renderPlate(); }
+    return refreshPlanned();
+  }).catch(() => {});
   try {
     const stop = await fetchStop(stopCode);
     if (!stop) { state.unknown = true; renderPlate(); return; }
     state.stop = stop;
+    if (state.planned.stopName) stop.name = niceName(state.planned.stopName);   // nom avec accents
     state.colors = await fetchColors(stop.lines).catch(() => state.colors);
     renderPlate();
   } catch {
     state.error = true;
-    if (!state.stop) { renderPlate(); return; }   // ni réseau ni copie locale
+    if (!state.stop) { renderPlate(); await planned; return; }   // ni réseau ni copie locale
   }
-  await refreshLive();
+  await Promise.all([refreshLive(), planned]);
+}
+
+// Les 2 prochains bus PRÉVUS (une direction chacun), avec le nom de leur direction
+async function refreshPlanned() {
+  const now = Date.now();
+  const picked = new Map();
+  for (const dep of state.planned) {
+    if (dep.time <= now) continue;
+    if (picked.size >= 2) break;
+    const key = `${dep.line}|${dep.pattern}`;
+    if (picked.has(key)) continue;
+    const patterns = await loadLine(dep.line).catch(() => []);
+    picked.set(key, { line: dep.line, time: dep.time, direction: niceName(patterns[dep.pattern]?.d || '') });
+  }
+  state.plannedNext = [...picked.values()];
 }
 
 // ---------------------------------------------------------
@@ -127,11 +151,33 @@ function whereMessage() {
   return parts;
 }
 
-function passagesMessage() {
+// « Aujourd'hui », « demain » ou le jour de la semaine
+function dayWord(date) {
+  const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  if (days === 0) return '';
+  if (days === 1) return t().tomorrow;
+  return new Intl.DateTimeFormat(settings.lang, { weekday: 'long' }).format(date);
+}
+
+// Quand le temps réel n'annonce aucun bus (la nuit…), on donne le prochain bus PRÉVU
+function plannedSentences() {
+  if (!state.plannedNext.length) return [];
+  return [t().nextPlanned(state.plannedNext.map(p => ({
+    line: p.line, direction: p.direction, time: formatTime(p.time), day: dayWord(p.time)
+  })))];
+}
+
+// short = version courte de l'accueil : 1 horaire par direction, 3 directions maximum
+function passagesMessage({ short = false } = {}) {
   if (state.unknown) return [t().unknownStop];
-  if (!state.updatedAt) return [state.error ? t().networkError : t().loading];
-  const groups = departureGroups();
-  return [...staleWarning(), groups.length ? t().passages(groups) : t().noPassages];
+  if (!state.updatedAt) {
+    if (state.plannedNext.length) return [t().noLive, ...plannedSentences()];   // pas de temps réel : horaires prévus
+    return [state.error ? t().networkError : t().loading];
+  }
+  let groups = departureGroups();
+  if (short) groups = groups.slice(0, 3).map(g => ({ ...g, minutes: g.minutes.slice(0, 1) }));
+  if (groups.length) return [...staleWarning(), t().passages(groups)];
+  return [...staleWarning(), t().noPassages, ...plannedSentences()];
 }
 
 // Les messages Ilévia sont en français : on les fait lire par une voix française,
@@ -407,7 +453,8 @@ function initSettingsForm() {
   });
 }
 
-let firstLoad;   // la promesse du premier chargement (lancé à l'ouverture de la page)
+let firstLoad;    // la promesse du premier chargement (lancé à l'ouverture de la page)
+let welcomeTurn = 0;   // change à chaque toucher : permet d'annuler la fin de l'accueil
 
 function initButtons() {
   const actions = {
@@ -418,8 +465,10 @@ function initButtons() {
   };
   document.querySelectorAll('.action').forEach(button => button.addEventListener('click', () => {
     vibrate(40);
+    welcomeTurn++;                                  // un toucher coupe la fin du message d'accueil
     statusMessage = '';
     renderStatus();
+    if (button.dataset.action === 'trip') { startTripFlow(); return; }
     speak(actions[button.dataset.action](), { button });
   }));
 
@@ -434,10 +483,16 @@ function initButtons() {
 
     const whereButton = document.querySelector('[data-action="where"]');
     speak([t().volumeHint], { button: whereButton });   // 2) phrase courte tout de suite
+    const myTurn = ++welcomeTurn;
 
-    // 3) dès que les données Ilévia sont là (souvent déjà le cas), on enchaîne sans couper
+    // 3) dès que les données Ilévia sont là (souvent déjà le cas), on enchaîne sans couper.
+    // Message COURT (retour IJA : les habitués touchent vite les boutons) : le nom de l'arrêt,
+    // le prochain bus de chaque direction, les perturbations. Le détail est derrière les boutons.
     await Promise.race([firstLoad, new Promise(resolve => setTimeout(resolve, CONFIG.timeout))]);
-    speak([...whereMessage(), ...passagesMessage(), ...trafficShort()], { button: whereButton, append: true });
+    if (myTurn !== welcomeTurn) return;             // la personne a déjà touché un bouton : on se tait
+    const intro = state.stop ? [t().welcomeStop(state.stop.name)] : whereMessage();
+    speak([...intro, ...passagesMessage({ short: true }), ...trafficShort(), t().welcomeButtons],
+      { button: whereButton, append: true });
   });
 
   const help = $('#sound-help');
@@ -474,7 +529,7 @@ if (isStopCode(stopCode)) {
   renderPlate();
   firstLoad = loadEverything();      // 2) va chercher les données fraîches chez Ilévia
   // 3) puis met à jour toutes les 30 s tant que la page est visible
-  setInterval(() => { if (!document.hidden) refreshLive(); }, CONFIG.refreshEvery * 1000);
+  setInterval(() => { if (!document.hidden) { refreshLive(); refreshPlanned(); } }, CONFIG.refreshEvery * 1000);
   $('#welcome').focus();
 } else {
   // Pas d'arrêt dans l'adresse : page de démonstration

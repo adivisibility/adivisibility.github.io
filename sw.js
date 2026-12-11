@@ -6,7 +6,7 @@
 // ⚠ À chaque modification du site, augmente le numéro de VERSION :
 //    sinon les téléphones garderont l'ancienne copie.
 // =========================================================
-const VERSION = 'adivisibility-v7';
+const VERSION = 'adivisibility-v8';
 
 const FILES = [
   './',
@@ -14,6 +14,8 @@ const FILES = [
   './css/style.css',
   './js/data.js',
   './js/ilevia.js',
+  './js/horaires.js',
+  './js/trajet.js',
   './js/i18n.js',
   './js/app.js'
 ];

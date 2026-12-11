@@ -3,3 +3,5 @@
 outils/qr-codes/
 qr-test-*.png
 __pycache__/
+# Fabriqué automatiquement par outils/preparer_horaires.py (pas besoin de le garder dans git)
+data/

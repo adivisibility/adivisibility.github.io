@@ -49,7 +49,7 @@ function niceName(text) {
 
 // Retire les caractères invisibles et les emojis des messages Ilévia (la voix les lirait mal)
 const cleanMessage = text => String(text || '')
-  .replace(/[​-‍﻿]/g, ' ')
+  .replace(/[\u200B-\u200D\uFEFF]/g, ' ')
   .replace(/\p{Extended_Pictographic}/gu, '')
   .replace(/\s+/g, ' ')
   .trim();
@@ -115,7 +115,7 @@ async function fetchColors(lines) {
 // Recherche d'arrêts par nom (page de démonstration)
 async function searchStops(text) {
   // On enlève accents et caractères spéciaux : les noms Ilévia sont en MAJUSCULES sans accents
-  const clean = text.normalize('NFD').replace(/[̀-ͯ]/g, '')
+  const clean = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toUpperCase().replace(/[^A-Z0-9 \-]/g, ' ').trim();
   if (clean.length < 2) return [];
   const rows = await queryIlevia(CONFIG.collections.stops, `nom_commercial_arret ILIKE ${quote('%' + clean + '%')}`, 40);
